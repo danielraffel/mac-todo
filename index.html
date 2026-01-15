@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To Do</title>
+    <style>
+        @font-face {
+            font-family: 'Chicago';
+            src: url('https://fonts.cdnfonts.com/s/13623/ChicagoFLF.woff') format('woff');
+        }
+
+        @font-face {
+            font-family: 'Geneva';
+            src: url('https://fonts.cdnfonts.com/s/14142/Geneva.woff') format('woff');
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            image-rendering: pixelated;
+            -webkit-font-smoothing: none;
+            -moz-osx-font-smoothing: none;
+        }
+
+        :root {
+            --mac-white: #ffffff;
+            --mac-black: #000000;
+            --mac-gray: #808080;
+            --mac-light-gray: #c0c0c0;
+            --mac-highlight: #000080;
+        }
+
+        body {
+            font-family: 'Chicago', 'Geneva', monospace;
+            font-size: 12px;
+            background: var(--mac-light-gray);
+            min-height: 100vh;
+            padding: 20px;
+            padding-top: 30px;
+            background-image:
+                linear-gradient(45deg, #a0a0a0 25%, transparent 25%),
+                linear-gradient(-45deg, #a0a0a0 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #a0a0a0 75%),
+                linear-gradient(-45deg, transparent 75%, #a0a0a0 75%);
+            background-size: 4px 4px;
+            background-position: 0 0, 0 2px, 2px -2px, -2px 0px;
+            background-color: #c0c0c0;
+            overflow: hidden;
+        }
+
+        /* Menu Bar */
+        .menu-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 20px;
+            background: var(--mac-white);
+            border-bottom: 1px solid var(--mac-black);
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            z-index: 3000;
+            font-family: 'Chicago', monospace;
+            font-size: 12px;
+        }
+
+        .apple-logo {
+            font-size: 14px;
+            padding: 0 8px;
+            cursor: default;
+            user-select: none;
+        }
+
+        .apple-logo:hover {
+            background: var(--mac-black);
+            color: var(--mac-white);
+        }
+
+        .menu-item {
+            padding: 2px 12px;
+            cursor: default;
+            user-select: none;
+            position: relative;
+        }
+
+        .menu-item:hover {
+            background: var(--mac-black);
+            color: var(--mac-white);
+        }
+
+        .menu-item.bold {
+            font-weight: bold;
+        }
+
+        /* Dropdown Menus */
+        .dropdown {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            min-width: 180px;
+            background: var(--mac-white);
+            border: 1px solid var(--mac-black);
+            box-shadow: 2px 2px 0 var(--mac-black);
+            z-index: 3001;
+            color: var(--mac-black);
+        }
+
+        .menu-item:hover .dropdown,
+        .apple-logo:hover .dropdown {
+            display: block;
+        }
+
+        .dropdown-item {
+            padding: 4px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            white-space: nowrap;
+            color: var(--mac-black);
+        }
+
+        .dropdown-item:hover {
+            background: var(--mac-black);
+            color: var(--mac-white);
+        }
+
+        .dropdown-item.disabled {
+            color: var(--mac-gray);
+        }
+
+        .dropdown-item.disabled:hover {
+            background: var(--mac-white);
+            color: var(--mac-gray);
+        }
+
+        .dropdown-divider {
+            height: 1px;
+            background: var(--mac-gray);
+            margin: 4px 0;
+        }
+
+        .shortcut {
+            margin-left: 20px;
+            font-size: 10px;
+        }
+
+        /* Window */
+        .window {
+            position: absolute;
+            background: var(--mac-white);
+            border: 1px solid var(--mac-black);
+            box-shadow:
+                1px 1px 0 var(--mac-black),
+                2px 2px 0 var(--mac-black);
+            min-width: 300px;
+            min-height: 200px;
+        }
+
+        .window.active {
+            z-index: 100;
+        }
+
+        .window.inactive .title-bar {
+            background: var(--mac-white);
+        }
+
+        .window.inactive .title-bar-stripes {
+            background: none;
+        }
+
+        /* Title Bar */
+        .title-bar {
+            height: 20px;
+            background: var(--mac-white);
+            border-bottom: 1px solid var(--mac-black);
+            display: flex;
+            align-items: center;
+            padding: 0 4px;
+            cursor: grab;
+            background-image: repeating-linear-gradient(
+                0deg,
+                var(--mac-white),
+                var(--mac-white) 1px,
+                var(--mac-black) 1px,
+                var(--mac-black) 2px
+            );
+            user-select: none;
+        }
+
+        .title-bar:active {
+            cursor: grabbing;
+        }
+
+        .title-bar-stripes {
+            flex: 1;
+            height: 100%;
+            background-image: repeating-linear-gradient(
+                0deg,
+                var(--mac-white),
+                var(--mac-white) 1px,
+                var(--mac-black) 1px,
+                var(--mac-black) 2px
+            );
+        }
+
+        .close-box {
+            width: 13px;
+            height: 11px;
+            background: var(--mac-white);
+            border: 1px solid var(--mac-black);
+            margin: 0 4px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .close-box:active {
+            background: var(--mac-black);
+        }
+
+        .title {
+            font-family: 'Chicago', monospace;
+            font-size: 12px;
+            font-weight: normal;
+            padding: 0 8px;
+            background: var(--mac-white);
+            flex-shrink: 0;
+            text-align: center;
+        }
+
+        .zoom-box {
+            width: 13px;
+            height: 11px;
+            background: var(--mac-white);
+            border: 1px solid var(--mac-black);
+            margin: 0 4px;
+            cursor: pointer;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .zoom-box::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 7px;
+            height: 5px;
+            border: 1px solid var(--mac-black);
+        }
+
+        /* Window Content */
+        .window-content {
+            padding: 12px;
+            min-height: 250px;
+            max-height: calc(100vh - 150px);
+            overflow-y: auto;
+        }
+
+        /* Custom Scrollbar */
+        .window-content::-webkit-scrollbar {
+            width: 16px;
+        }
+
+        .window-content::-webkit-scrollbar-track {
+            background: var(--mac-white);
+            border-left: 1px solid var(--mac-black);
+            background-image:
+                linear-gradient(45deg, #c0c0c0 25%, transparent 25%),
+                linear-gradient(-45deg, #c0c0c0 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #c0c0c0 75%),
+                linear-gradient(-45deg, transparent 75%, #c0c0c0 75%);
+            background-size: 2px 2px;
+            background-color: #ffffff;
+        }
+
+        .window-content::-webkit-scrollbar-thumb {
+            background: var(--mac-white);
+            border: 1px solid var(--mac-black);
+        }
+
+        .window-content::-webkit-scrollbar-button {
+            height: 16px;
+            background: var(--mac-white);
+            border: 1px solid var(--mac-black);
+            border-left: none;
+        }
+
+        /* Search Bar */
+        .search-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--mac-gray);
+        }
+
+        .search-input {
+            flex: 1;
+            height: 20px;
+            padding: 2px 6px;
+            font-family: 'Geneva', 'Chicago', monospace;
+            font-size: 11px;
+            background: var(--mac-white);
+            border: 1px solid var(--mac-black);
+            box-shadow: inset 1px 1px 0 var(--mac-gray);
+            outline: none;
+        }
+
+        .search-input::placeholder {
+            color: var(--mac-gray);
+        }
+
+        .search-input:focus {
+            outline: 2px solid var(--mac-black);
+            outline-offset: 1px;
+        }
+
+        /* Input Area */
+        .input-area {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--mac-black);
+        }
+
+        .mac-input {
+            flex: 1;
+            height: 22px;
+            padding: 2px 6px;
+            font-family: 'Geneva', 'Chicago', monospace;
+            font-size: 12px;
+            background: var(--mac-white);
+            border: 1px solid var(--mac-black);
+            box-shadow: inset 1px 1px 0 var(--mac-gray);
+            outline: none;
+        }
+
+        .mac-input:focus {
+            outline: 2px solid var(--mac-black);
+            outline-offset: 1px;
+        }
+
+        /* Mac Button */
+        .mac-button {
+            font-family: 'Chicago', monospace;
+            font-size: 12px;
+            padding: 4px 16px;
+            background: var(--mac-white);
+            border: 2px solid var(--mac-black);
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow:
+                inset -1px -1px 0 var(--mac-gray),
+                inset 1px 1px 0 var(--mac-white);
+            position: relative;
+        }
+
+        .mac-button::before {
+            content: '';
+            position: absolute;
+            inset: 2px;
+            border: 1px solid var(--mac-black);
+            border-radius: 5px;
+            pointer-events: none;
+        }
+
+        .mac-button:active {
+            background: var(--mac-black);
+            color: var(--mac-white);
+        }
+
+        .mac-button:active::before {
+            border-color: var(--mac-white);
+        }
+
+        .mac-button:disabled {
+            color: var(--mac-gray);
+            cursor: not-allowed;
+        }
+
+        .mac-button:disabled:active {
+            background: var(--mac-white);
+            color: var(--mac-gray);
+        }
+
+        /* Filter Tabs */
+        .filter-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--mac-black);
+            padding-bottom: 8px;
+        }
+
+        .filter-tab {
+            font-family: 'Chicago', monospace;
+            font-size: 10px;
+            padding: 3px 10px;
+            background: var(--mac-white);
+            border: 1px solid var(--mac-black);
+            cursor: pointer;
+        }
+
+        .filter-tab.active {
+            background: var(--mac-black);
+            color: var(--mac-white);
+        }
+
+        .filter-tab:active {
+            background: var(--mac-black);
+            color: var(--mac-white);
+        }
+
+        /* Todo List */
+        .todo-list {
+            list-style: none;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 6px 4px;
+            border-bottom: 1px dotted var(--mac-gray);
+            gap: 8px;
+            cursor: default;
+            transition: background 0.05s;
+        }
+
+        .todo-item:last-child {
+            border-bottom: none;
+        }
+
+        .todo-item.completed .todo-text {
+            text-decoration: line-through;
+            color: var(--mac-gray);
+        }
+
+        .todo-item.selected {
+            background: var(--mac-black);
+            color: var(--mac-white);
+        }
+
+        .todo-item.selected .todo-text {
+            color: var(--mac-white);
+        }
+
+        .todo-item.selected .mac-checkbox {
+            border-color: var(--mac-white);
+        }
+
+        .todo-item.selected .mac-checkbox.checked::after {
+            background: var(--mac-white);
+        }
+
+        .todo-item.dragging {
+            opacity: 0.5;
+            background: var(--mac-light-gray);
+        }
+
+        .todo-item.drag-over {
+            border-top: 2px solid var(--mac-black);
+        }
+
+        .drag-handle {
+            cursor: grab;
+            font-size: 10px;
+            color: var(--mac-gray);
+            padding: 0 2px;
+            user-select: none;
+        }
+
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+
+        .todo-item.selected .drag-handle {
+            color: var(--mac-white);
+        }
+
+        /* Classic Mac Checkbox */
+        .mac-checkbox {
+            width: 12px;
+            height: 12px;
+            background: var(--mac-white);
+            border: 1px solid var(--mac-black);
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-top: 2px;
+            position: relative;
+        }
+
+        .mac-checkbox.checked::after {
+            content: '';
+            position: absolute;
+            left: 2px;
+            top: 2px;
+            width: 6px;
+            height: 6px;
+            background: var(--mac-black);
+        }
+
+        .todo-text {
+            flex: 1;
+            font-family: 'Geneva', 'Chicago', monospace;
+            font-size: 12px;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .todo-text.editing {
+            background: var(--mac-white);
+            color: var(--mac-black);
+            border: 1px solid var(--mac-black);
+            padding: 2px 4px;
+            outline: none;
+        }
+
+        .delete-btn {
+            width: 16px;
+            height: 16px;
+            background: var(--mac-white);
+            border: 1px solid var(--mac-black);
+            cursor: pointer;
+            font-family: 'Chicago', monospace;
+            font-size: 10px;
+            line-height: 14px;
+            text-align: center;
+            flex-shrink: 0;
+            opacity: 0;
+            transition: opacity 0.1s;
+        }
+
+        .todo-item:hover .delete-btn {
+            opacity: 1;
+        }
+
+        .delete-btn:active {
+            background: var(--mac-black);
+            color: var(--mac-white);
+        }
+
+        /* Status Bar */
+        .status-bar {
+            border-top: 1px solid var(--mac-black);
+            padding: 6px 12px;
+            font-family: 'Geneva', 'Chicago', monospace;
+            font-size: 10px;
+            color: var(--mac-gray);
+            display: flex;
+            justify-content: space-between;
+            background: var(--mac-white);
+        }
+
+        .undo-indicator {
+            color: var(--mac-black);
+            font-weight: bold;
+        }
+
+        /* Resize Handle */
+        .resize-handle {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 16px;
+            height: 16px;
+            cursor: se-resize;
+            background: var(--mac-white);
+            border-top: 1px solid var(--mac-black);
+            border-left: 1px solid var(--mac-black);
+        }
+
+        .resize-handle::before {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 8px;
+            height: 8px;
+            background:
+                linear-gradient(135deg,
+                    transparent 30%,
+                    var(--mac-black) 30%,
+                    var(--mac-black) 40%,
+                    transparent 40%,
+                    transparent 60%,
+                    var(--mac-black) 60%,
+                    var(--mac-black) 70%,
+                    transparent 70%
+                );
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            font-family: 'Geneva', 'Chicago', monospace;
+            color: var(--mac-gray);
+        }
+
+        .empty-state-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        /* Dialog */
+        .dialog-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 4000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dialog-overlay.active {
+            display: flex;
+        }
+
+        .dialog {
+            background: var(--mac-white);
+            border: 2px solid var(--mac-black);
+            padding: 20px;
+            max-width: 340px;
+            box-shadow:
+                2px 2px 0 var(--mac-black),
+                4px 4px 0 var(--mac-black);
+        }
+
+        .dialog-icon {
+            float: left;
+            font-size: 32px;
+            margin-right: 12px;
+        }
+
+        .dialog-text {
+            font-family: 'Chicago', monospace;
+            font-size: 12px;
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+
+        .dialog-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            clear: both;
+        }
+
+        /* About Window */
+        .about-window {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2000;
+            width: 320px;
+        }
+
+        .about-window.active {
+            display: block;
+        }
+
+        .about-content {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .about-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .about-title {
+            font-family: 'Chicago', monospace;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .about-version {
+            font-family: 'Geneva', monospace;
+            font-size: 10px;
+            color: var(--mac-gray);
+            margin-bottom: 12px;
+        }
+
+        .about-text {
+            font-family: 'Geneva', monospace;
+            font-size: 10px;
+            line-height: 1.5;
+        }
+
+        .about-divider {
+            height: 1px;
+            background: var(--mac-black);
+            margin: 12px 0;
+        }
+
+        /* Keyboard Shortcuts Window */
+        .shortcuts-window {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            width: 360px;
+        }
+
+        .shortcuts-window.active {
+            display: block;
+        }
+
+        .shortcuts-content {
+            padding: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .shortcut-section {
+            margin-bottom: 12px;
+        }
+
+        .shortcut-section-title {
+            font-family: 'Chicago', monospace;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            border-bottom: 1px solid var(--mac-black);
+            padding-bottom: 4px;
+        }
+
+        .shortcut-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            font-family: 'Geneva', monospace;
+            font-size: 10px;
+        }
+
+        .shortcut-key {
+            font-family: 'Chicago', monospace;
+            background: var(--mac-light-gray);
+            padding: 1px 4px;
+            border: 1px solid var(--mac-gray);
+        }
+
+        /* Animations */
+        @keyframes windowOpen {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .window {
+            animation: windowOpen 0.15s ease-out;
+        }
+
+        @keyframes itemAdd {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .todo-item {
+            animation: itemAdd 0.15s ease-out;
+        }
+
+        /* Startup Screen */
+        .startup-screen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--mac-light-gray);
+            z-index: 10000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .startup-screen.active {
+            display: flex;
+        }
+
+        .startup-mac-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .startup-text {
+            font-family: 'Chicago', monospace;
+            font-size: 14px;
+            color: var(--mac-black);
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .startup-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 14px;
+            background: var(--mac-black);
+            animation: blink 1s step-end infinite;
+            vertical-align: middle;
+            margin-left: 2px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Startup Screen -->
+    <div class="startup-screen" id="startupScreen">
+        <div class="startup-mac-icon">🖥️</div>
+        <div class="startup-text">Welcome to To Do<span class="startup-cursor"></span></div>
+    </div>
+
+    <!-- Menu Bar -->
+    <div class="menu-bar">
+        <span class="apple-logo">
+            <div class="dropdown">
+                <div class="dropdown-item" onclick="toggleAbout()">About To Do...</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item disabled">Finder</div>
+            </div>
+        </span>
+        <span class="menu-item bold">File
+            <div class="dropdown">
+                <div class="dropdown-item" onclick="focusNewTask()">New Task <span class="shortcut">⌘N</span></div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" onclick="exportTodos()">Export List...</div>
+                <div class="dropdown-item" onclick="importTodos()">Import List...</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" onclick="showCloseDialog()">Clear All Tasks...</div>
+            </div>
+        </span>
+        <span class="menu-item">Edit
+            <div class="dropdown">
+                <div class="dropdown-item" id="undoMenuItem" onclick="undo()">Undo <span class="shortcut">⌘Z</span></div>
+                <div class="dropdown-item" id="redoMenuItem" onclick="redo()">Redo <span class="shortcut">⇧⌘Z</span></div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" onclick="deleteSelected()">Delete Selected <span class="shortcut">⌫</span></div>
+                <div class="dropdown-item" onclick="toggleSelected()">Toggle Selected <span class="shortcut">Space</span></div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" onclick="selectAll()">Select All <span class="shortcut">⌘A</span></div>
+            </div>
+        </span>
+        <span class="menu-item">View
+            <div class="dropdown">
+                <div class="dropdown-item" onclick="setFilter('all')">All Tasks <span class="shortcut">⌘1</span></div>
+                <div class="dropdown-item" onclick="setFilter('active')">Active Tasks <span class="shortcut">⌘2</span></div>
+                <div class="dropdown-item" onclick="setFilter('completed')">Completed Tasks <span class="shortcut">⌘3</span></div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" onclick="toggleSearch()">Find... <span class="shortcut">⌘F</span></div>
+            </div>
+        </span>
+        <span class="menu-item">Special
+            <div class="dropdown">
+                <div class="dropdown-item" onclick="playStartupSound()">Play Startup Sound</div>
+                <div class="dropdown-item" onclick="toggleShortcuts()">Keyboard Shortcuts... <span class="shortcut">⌘/</span></div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" onclick="clearCompleted()">Clear Completed Tasks</div>
+            </div>
+        </span>
+    </div>
+
+    <!-- Main Window -->
+    <div class="window active" id="mainWindow" style="left: calc(50% - 210px); top: 50px; width: 420px;">
+        <div class="title-bar" onmousedown="startDrag(event, 'mainWindow')">
+            <div class="close-box" onclick="showCloseDialog()" onmousedown="event.stopPropagation()"></div>
+            <div class="title-bar-stripes"></div>
+            <span class="title">To Do</span>
+            <div class="title-bar-stripes"></div>
+            <div class="zoom-box" onclick="toggleZoom('mainWindow')" onmousedown="event.stopPropagation()"></div>
+        </div>
+
+        <div class="window-content">
+            <div class="search-bar" id="searchBar" style="display: none;">
+                <input type="text" class="search-input" id="searchInput" placeholder="Search tasks..." oninput="searchTodos()">
+                <button class="mac-button" onclick="clearSearch()" style="padding: 2px 8px; font-size: 10px;">Clear</button>
+            </div>
+
+            <div class="input-area">
+                <input type="text" class="mac-input" id="todoInput" placeholder="New task..." maxlength="200">
+                <button class="mac-button" onclick="addTodo()">Add</button>
+            </div>
+
+            <div class="filter-tabs">
+                <span class="filter-tab active" data-filter="all" onclick="setFilter('all')">All</span>
+                <span class="filter-tab" data-filter="active" onclick="setFilter('active')">Active</span>
+                <span class="filter-tab" data-filter="completed" onclick="setFilter('completed')">Done</span>
+            </div>
+
+            <ul class="todo-list" id="todoList"></ul>
+
+            <div class="empty-state" id="emptyState">
+                <div class="empty-state-icon">📋</div>
+                <div>No tasks yet.</div>
+                <div style="font-size: 10px; margin-top: 4px;">Type above to add one.</div>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <span id="itemCount">0 items</span>
+            <span id="undoStatus"></span>
+            <span id="completedCount">0 completed</span>
+        </div>
+
+        <div class="resize-handle" onmousedown="startResize(event, 'mainWindow')"></div>
+    </div>
+
+    <!-- About Window -->
+    <div class="about-window" id="aboutWindow">
+        <div class="window">
+            <div class="title-bar" onmousedown="startDrag(event, 'aboutWindow')">
+                <div class="close-box" onclick="toggleAbout()" onmousedown="event.stopPropagation()"></div>
+                <div class="title-bar-stripes"></div>
+                <span class="title">About To Do</span>
+                <div class="title-bar-stripes"></div>
+                <div class="zoom-box"></div>
+            </div>
+            <div class="about-content">
+                <div class="about-icon">✓</div>
+                <div class="about-title">To Do</div>
+                <div class="about-version">Version 2.0</div>
+                <div class="about-divider"></div>
+                <div class="about-text">
+                    A simple task manager<br>
+                    for the rest of us.<br><br>
+                    Built with love for classic Mac.<br><br>
+                    © 2024 Classic Mac Fan
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shortcuts Window -->
+    <div class="shortcuts-window" id="shortcutsWindow" style="left: calc(50% + 50px); top: 100px;">
+        <div class="window">
+            <div class="title-bar" onmousedown="startDrag(event, 'shortcutsWindow')">
+                <div class="close-box" onclick="toggleShortcuts()" onmousedown="event.stopPropagation()"></div>
+                <div class="title-bar-stripes"></div>
+                <span class="title">Keyboard Shortcuts</span>
+                <div class="title-bar-stripes"></div>
+                <div class="zoom-box"></div>
+            </div>
+            <div class="shortcuts-content">
+                <div class="shortcut-section">
+                    <div class="shortcut-section-title">Tasks</div>
+                    <div class="shortcut-row"><span>New Task</span><span class="shortcut-key">⌘N</span></div>
+                    <div class="shortcut-row"><span>Delete Selected</span><span class="shortcut-key">⌫</span></div>
+                    <div class="shortcut-row"><span>Toggle Complete</span><span class="shortcut-key">Space</span></div>
+                    <div class="shortcut-row"><span>Edit Selected</span><span class="shortcut-key">Enter</span></div>
+                    <div class="shortcut-row"><span>Select All</span><span class="shortcut-key">⌘A</span></div>
+                </div>
+                <div class="shortcut-section">
+                    <div class="shortcut-section-title">Navigation</div>
+                    <div class="shortcut-row"><span>Move Up</span><span class="shortcut-key">↑</span></div>
+                    <div class="shortcut-row"><span>Move Down</span><span class="shortcut-key">↓</span></div>
+                    <div class="shortcut-row"><span>Move to Top</span><span class="shortcut-key">⌘↑</span></div>
+                    <div class="shortcut-row"><span>Move to Bottom</span><span class="shortcut-key">⌘↓</span></div>
+                </div>
+                <div class="shortcut-section">
+                    <div class="shortcut-section-title">Views</div>
+                    <div class="shortcut-row"><span>All Tasks</span><span class="shortcut-key">⌘1</span></div>
+                    <div class="shortcut-row"><span>Active Tasks</span><span class="shortcut-key">⌘2</span></div>
+                    <div class="shortcut-row"><span>Completed Tasks</span><span class="shortcut-key">⌘3</span></div>
+                    <div class="shortcut-row"><span>Find</span><span class="shortcut-key">⌘F</span></div>
+                </div>
+                <div class="shortcut-section">
+                    <div class="shortcut-section-title">History</div>
+                    <div class="shortcut-row"><span>Undo</span><span class="shortcut-key">⌘Z</span></div>
+                    <div class="shortcut-row"><span>Redo</span><span class="shortcut-key">⇧⌘Z</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Close Dialog -->
+    <div class="dialog-overlay" id="closeDialog">
+        <div class="dialog">
+            <span class="dialog-icon">⚠️</span>
+            <div class="dialog-text">
+                Are you sure you want to clear all tasks? This cannot be undone.
+            </div>
+            <div class="dialog-buttons">
+                <button class="mac-button" onclick="hideCloseDialog()">Cancel</button>
+                <button class="mac-button" onclick="clearAllTodos()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Dialog -->
+    <div class="dialog-overlay" id="deleteDialog">
+        <div class="dialog">
+            <span class="dialog-icon">🗑️</span>
+            <div class="dialog-text" id="deleteDialogText">
+                Delete this task?
+            </div>
+            <div class="dialog-buttons">
+                <button class="mac-button" onclick="hideDeleteDialog()">Cancel</button>
+                <button class="mac-button" onclick="confirmDelete()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Dialog -->
+    <div class="dialog-overlay" id="alertDialog">
+        <div class="dialog">
+            <span class="dialog-icon" id="alertIcon">ℹ️</span>
+            <div class="dialog-text" id="alertText">
+            </div>
+            <div class="dialog-buttons">
+                <button class="mac-button" onclick="hideAlert()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // STATE MANAGEMENT
+        // ============================================
+        let todos = JSON.parse(localStorage.getItem('macTodos')) || [];
+        let currentFilter = 'all';
+        let searchQuery = '';
+        let selectedTodoId = null;
+        let draggedTodoId = null;
+        let pendingDeleteId = null;
+
+        // Undo/Redo History
+        let undoStack = [];
+        let redoStack = [];
+        const MAX_HISTORY = 50;
+
+        // Window state
+        let windowStates = {
+            mainWindow: { x: null, y: null, width: 420, height: null, zoomed: false },
+            aboutWindow: { x: null, y: null },
+            shortcutsWindow: { x: null, y: null }
+        };
+
+        // Dragging state
+        let isDragging = false;
+        let isResizing = false;
+        let dragTarget = null;
+        let dragOffset = { x: 0, y: 0 };
+
+        // Audio context
+        let audioContext = null;
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Show startup screen briefly
+            const startupScreen = document.getElementById('startupScreen');
+            startupScreen.classList.add('active');
+
+            setTimeout(() => {
+                playStartupSound();
+            }, 300);
+
+            setTimeout(() => {
+                startupScreen.classList.remove('active');
+                renderTodos();
+                document.getElementById('todoInput').focus();
+            }, 1800);
+
+            // Setup event listeners
+            setupEventListeners();
+            updateUndoRedoMenus();
+        });
+
+        function setupEventListeners() {
+            const todoInput = document.getElementById('todoInput');
+            todoInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    addTodo();
+                }
+            });
+
+            // Global mouse events for dragging
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', handleKeyboard);
+
+            // Click outside to deselect
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.todo-item') && !e.target.closest('.dropdown')) {
+                    selectedTodoId = null;
+                    renderTodos();
+                }
+            });
+        }
+
+        // ============================================
+        // SOUND SYSTEM
+        // ============================================
+        function getAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioContext;
+        }
+
+        function playStartupSound() {
+            try {
+                const ctx = getAudioContext();
+                const now = ctx.currentTime;
+
+                // Classic Mac startup chime - F# major chord
+                const frequencies = [370, 466, 554, 740]; // F#4, A#4, C#5, F#5
+                const duration = 1.2;
+
+                frequencies.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    osc.frequency.value = freq;
+                    osc.type = 'sine';
+
+                    gain.gain.setValueAtTime(0, now);
+                    gain.gain.linearRampToValueAtTime(0.15, now + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    osc.start(now);
+                    osc.stop(now + duration);
+                });
+            } catch (e) { }
+        }
+
+        function playClick() {
+            try {
+                const ctx = getAudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.frequency.value = 1200;
+                osc.type = 'square';
+
+                gain.gain.setValueAtTime(0.03, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
+
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.03);
+            } catch (e) { }
+        }
+
+        function playTrash() {
+            try {
+                const ctx = getAudioContext();
+                const now = ctx.currentTime;
+
+                // Crumple sound
+                for (let i = 0; i < 5; i++) {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    osc.frequency.value = 100 + Math.random() * 200;
+                    osc.type = 'sawtooth';
+
+                    const start = now + i * 0.05;
+                    gain.gain.setValueAtTime(0.05, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.05);
+
+                    osc.start(start);
+                    osc.stop(start + 0.05);
+                }
+            } catch (e) { }
+        }
+
+        function playAlert() {
+            try {
+                const ctx = getAudioContext();
+                const now = ctx.currentTime;
+
+                // Two-tone alert
+                [440, 330].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    osc.frequency.value = freq;
+                    osc.type = 'square';
+
+                    const start = now + i * 0.15;
+                    gain.gain.setValueAtTime(0.1, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.12);
+
+                    osc.start(start);
+                    osc.stop(start + 0.12);
+                });
+            } catch (e) { }
+        }
+
+        function playComplete() {
+            try {
+                const ctx = getAudioContext();
+                const now = ctx.currentTime;
+
+                // Happy ascending tone
+                [523, 659, 784].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    osc.frequency.value = freq;
+                    osc.type = 'sine';
+
+                    const start = now + i * 0.08;
+                    gain.gain.setValueAtTime(0.08, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.15);
+
+                    osc.start(start);
+                    osc.stop(start + 0.15);
+                });
+            } catch (e) { }
+        }
+
+        // ============================================
+        // UNDO/REDO SYSTEM
+        // ============================================
+        function saveState(action) {
+            undoStack.push({
+                action: action,
+                todos: JSON.parse(JSON.stringify(todos)),
+                timestamp: Date.now()
+            });
+
+            if (undoStack.length > MAX_HISTORY) {
+                undoStack.shift();
+            }
+
+            redoStack = [];
+            updateUndoRedoMenus();
+        }
+
+        function undo() {
+            if (undoStack.length === 0) {
+                showAlert('Nothing to undo.', 'ℹ️');
+                return;
+            }
+
+            const state = undoStack.pop();
+            redoStack.push({
+                action: 'redo',
+                todos: JSON.parse(JSON.stringify(todos)),
+                timestamp: Date.now()
+            });
+
+            todos = state.todos;
+            saveTodos();
+            renderTodos();
+            updateUndoRedoMenus();
+            playClick();
+
+            updateUndoStatus(`Undid: ${state.action}`);
+        }
+
+        function redo() {
+            if (redoStack.length === 0) {
+                showAlert('Nothing to redo.', 'ℹ️');
+                return;
+            }
+
+            const state = redoStack.pop();
+            undoStack.push({
+                action: 'undo',
+                todos: JSON.parse(JSON.stringify(todos)),
+                timestamp: Date.now()
+            });
+
+            todos = state.todos;
+            saveTodos();
+            renderTodos();
+            updateUndoRedoMenus();
+            playClick();
+
+            updateUndoStatus('Redid action');
+        }
+
+        function updateUndoRedoMenus() {
+            const undoItem = document.getElementById('undoMenuItem');
+            const redoItem = document.getElementById('redoMenuItem');
+
+            if (undoStack.length === 0) {
+                undoItem.classList.add('disabled');
+            } else {
+                undoItem.classList.remove('disabled');
+            }
+
+            if (redoStack.length === 0) {
+                redoItem.classList.add('disabled');
+            } else {
+                redoItem.classList.remove('disabled');
+            }
+        }
+
+        function updateUndoStatus(message) {
+            const status = document.getElementById('undoStatus');
+            status.innerHTML = `<span class="undo-indicator">${message}</span>`;
+            setTimeout(() => {
+                status.innerHTML = '';
+            }, 2000);
+        }
+
+        // ============================================
+        // TODO CRUD OPERATIONS
+        // ============================================
+        function addTodo() {
+            const input = document.getElementById('todoInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            saveState('add task');
+
+            const todo = {
+                id: Date.now(),
+                text: text,
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+
+            todos.unshift(todo);
+            saveTodos();
+            renderTodos();
+            input.value = '';
+            input.focus();
+            playClick();
+        }
+
+        function toggleTodo(id) {
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                saveState(todo.completed ? 'uncomplete task' : 'complete task');
+                todo.completed = !todo.completed;
+                saveTodos();
+                renderTodos();
+                if (todo.completed) {
+                    playComplete();
+                } else {
+                    playClick();
+                }
+            }
+        }
+
+        function deleteTodo(id) {
+            saveState('delete task');
+            todos = todos.filter(t => t.id !== id);
+            if (selectedTodoId === id) selectedTodoId = null;
+            saveTodos();
+            renderTodos();
+            playTrash();
+        }
+
+        function showDeleteConfirm(id, text) {
+            pendingDeleteId = id;
+            document.getElementById('deleteDialogText').textContent =
+                `Delete "${text.substring(0, 30)}${text.length > 30 ? '...' : ''}"?`;
+            document.getElementById('deleteDialog').classList.add('active');
+            playAlert();
+        }
+
+        function hideDeleteDialog() {
+            document.getElementById('deleteDialog').classList.remove('active');
+            pendingDeleteId = null;
+            playClick();
+        }
+
+        function confirmDelete() {
+            if (pendingDeleteId) {
+                deleteTodo(pendingDeleteId);
+            }
+            hideDeleteDialog();
+        }
+
+        function selectTodo(id) {
+            selectedTodoId = id;
+            renderTodos();
+            playClick();
+        }
+
+        function editTodo(id) {
+            const todo = todos.find(t => t.id === id);
+            if (!todo) return;
+
+            const item = document.querySelector(`[data-id="${id}"] .todo-text`);
+            if (!item) return;
+
+            item.contentEditable = true;
+            item.classList.add('editing');
+            item.focus();
+
+            // Select all text
+            const range = document.createRange();
+            range.selectNodeContents(item);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+
+            item.addEventListener('blur', () => finishEdit(id, item), { once: true });
+            item.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    item.blur();
+                }
+                if (e.key === 'Escape') {
+                    item.textContent = todo.text;
+                    item.blur();
+                }
+            });
+        }
+
+        function finishEdit(id, element) {
+            const todo = todos.find(t => t.id === id);
+            if (!todo) return;
+
+            const newText = element.textContent.trim();
+            element.contentEditable = false;
+            element.classList.remove('editing');
+
+            if (newText && newText !== todo.text) {
+                saveState('edit task');
+                todo.text = newText;
+                saveTodos();
+                playClick();
+            }
+            renderTodos();
+        }
+
+        function deleteSelected() {
+            if (selectedTodoId) {
+                const todo = todos.find(t => t.id === selectedTodoId);
+                if (todo) {
+                    showDeleteConfirm(selectedTodoId, todo.text);
+                }
+            }
+        }
+
+        function toggleSelected() {
+            if (selectedTodoId) {
+                toggleTodo(selectedTodoId);
+            }
+        }
+
+        function selectAll() {
+            // Select first visible todo
+            const filtered = getFilteredTodos();
+            if (filtered.length > 0) {
+                selectedTodoId = filtered[0].id;
+                renderTodos();
+            }
+        }
+
+        function clearCompleted() {
+            const completedCount = todos.filter(t => t.completed).length;
+            if (completedCount === 0) {
+                showAlert('No completed tasks to clear.', 'ℹ️');
+                return;
+            }
+            saveState('clear completed');
+            todos = todos.filter(t => !t.completed);
+            saveTodos();
+            renderTodos();
+            playTrash();
+            showAlert(`Cleared ${completedCount} completed task${completedCount > 1 ? 's' : ''}.`, '🗑️');
+        }
+
+        // ============================================
+        // DRAG AND DROP
+        // ============================================
+        function handleDragStart(e, id) {
+            draggedTodoId = id;
+            e.target.closest('.todo-item').classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragOver(e, id) {
+            e.preventDefault();
+            if (draggedTodoId === null || draggedTodoId === id) return;
+
+            document.querySelectorAll('.todo-item').forEach(item => {
+                item.classList.remove('drag-over');
+            });
+
+            e.target.closest('.todo-item')?.classList.add('drag-over');
+        }
+
+        function handleDrop(e, targetId) {
+            e.preventDefault();
+            if (draggedTodoId === null || draggedTodoId === targetId) return;
+
+            saveState('reorder tasks');
+
+            const draggedIndex = todos.findIndex(t => t.id === draggedTodoId);
+            const targetIndex = todos.findIndex(t => t.id === targetId);
+
+            const [draggedTodo] = todos.splice(draggedIndex, 1);
+            todos.splice(targetIndex, 0, draggedTodo);
+
+            saveTodos();
+            renderTodos();
+            playClick();
+        }
+
+        function handleDragEnd() {
+            draggedTodoId = null;
+            document.querySelectorAll('.todo-item').forEach(item => {
+                item.classList.remove('dragging', 'drag-over');
+            });
+        }
+
+        // ============================================
+        // WINDOW MANAGEMENT
+        // ============================================
+        function startDrag(e, windowId) {
+            if (e.target.classList.contains('close-box') ||
+                e.target.classList.contains('zoom-box')) return;
+
+            isDragging = true;
+            dragTarget = windowId;
+
+            const win = document.getElementById(windowId);
+            const rect = win.getBoundingClientRect();
+            dragOffset = {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+
+            bringToFront(windowId);
+        }
+
+        function startResize(e, windowId) {
+            e.stopPropagation();
+            isResizing = true;
+            dragTarget = windowId;
+            bringToFront(windowId);
+        }
+
+        function handleMouseMove(e) {
+            if (isDragging && dragTarget) {
+                const win = document.getElementById(dragTarget);
+                let newX = e.clientX - dragOffset.x;
+                let newY = e.clientY - dragOffset.y;
+
+                // Constrain to viewport
+                newX = Math.max(0, Math.min(window.innerWidth - 100, newX));
+                newY = Math.max(20, Math.min(window.innerHeight - 50, newY));
+
+                win.style.left = newX + 'px';
+                win.style.top = newY + 'px';
+
+                if (dragTarget === 'aboutWindow') {
+                    win.querySelector('.window').style.left = newX + 'px';
+                    win.querySelector('.window').style.top = newY + 'px';
+                }
+            }
+
+            if (isResizing && dragTarget) {
+                const win = document.getElementById(dragTarget);
+                const rect = win.getBoundingClientRect();
+                const newWidth = Math.max(300, e.clientX - rect.left);
+                const newHeight = Math.max(200, e.clientY - rect.top);
+
+                win.style.width = newWidth + 'px';
+                win.style.height = newHeight + 'px';
+            }
+        }
+
+        function handleMouseUp() {
+            isDragging = false;
+            isResizing = false;
+            dragTarget = null;
+        }
+
+        function bringToFront(windowId) {
+            document.querySelectorAll('.window').forEach(w => {
+                w.classList.remove('active');
+                w.classList.add('inactive');
+            });
+
+            const win = document.getElementById(windowId);
+            if (win.classList.contains('window')) {
+                win.classList.add('active');
+                win.classList.remove('inactive');
+            } else {
+                win.querySelector('.window')?.classList.add('active');
+                win.querySelector('.window')?.classList.remove('inactive');
+            }
+        }
+
+        function toggleZoom(windowId) {
+            const win = document.getElementById(windowId);
+            const state = windowStates[windowId];
+
+            if (!state.zoomed) {
+                // Save current state
+                state.originalLeft = win.style.left;
+                state.originalTop = win.style.top;
+                state.originalWidth = win.style.width;
+                state.originalHeight = win.style.height;
+
+                // Maximize
+                win.style.left = '0';
+                win.style.top = '20px';
+                win.style.width = '100vw';
+                win.style.height = 'calc(100vh - 20px)';
+                state.zoomed = true;
+            } else {
+                // Restore
+                win.style.left = state.originalLeft;
+                win.style.top = state.originalTop;
+                win.style.width = state.originalWidth;
+                win.style.height = state.originalHeight;
+                state.zoomed = false;
+            }
+            playClick();
+        }
+
+        // ============================================
+        // SEARCH AND FILTER
+        // ============================================
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.filter === filter);
+            });
+            renderTodos();
+            playClick();
+        }
+
+        function toggleSearch() {
+            const searchBar = document.getElementById('searchBar');
+            const searchInput = document.getElementById('searchInput');
+
+            if (searchBar.style.display === 'none') {
+                searchBar.style.display = 'flex';
+                searchInput.focus();
+            } else {
+                searchBar.style.display = 'none';
+                searchInput.value = '';
+                searchQuery = '';
+                renderTodos();
+            }
+            playClick();
+        }
+
+        function searchTodos() {
+            searchQuery = document.getElementById('searchInput').value.toLowerCase();
+            renderTodos();
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            searchQuery = '';
+            renderTodos();
+            playClick();
+        }
+
+        function getFilteredTodos() {
+            let filtered = todos;
+
+            // Apply filter
+            switch (currentFilter) {
+                case 'active':
+                    filtered = filtered.filter(t => !t.completed);
+                    break;
+                case 'completed':
+                    filtered = filtered.filter(t => t.completed);
+                    break;
+            }
+
+            // Apply search
+            if (searchQuery) {
+                filtered = filtered.filter(t =>
+                    t.text.toLowerCase().includes(searchQuery)
+                );
+            }
+
+            return filtered;
+        }
+
+        // ============================================
+        // RENDERING
+        // ============================================
+        function renderTodos() {
+            const todoList = document.getElementById('todoList');
+            const emptyState = document.getElementById('emptyState');
+            const filtered = getFilteredTodos();
+
+            if (filtered.length === 0) {
+                todoList.innerHTML = '';
+                emptyState.style.display = 'block';
+
+                if (searchQuery) {
+                    emptyState.innerHTML = `
+                        <div class="empty-state-icon">🔍</div>
+                        <div>No matches found.</div>
+                        <div style="font-size: 10px; margin-top: 4px;">Try a different search.</div>
+                    `;
+                } else if (currentFilter === 'all' && todos.length === 0) {
+                    emptyState.innerHTML = `
+                        <div class="empty-state-icon">📋</div>
+                        <div>No tasks yet.</div>
+                        <div style="font-size: 10px; margin-top: 4px;">Type above to add one.</div>
+                    `;
+                } else if (currentFilter === 'active') {
+                    emptyState.innerHTML = `
+                        <div class="empty-state-icon">✓</div>
+                        <div>All done!</div>
+                        <div style="font-size: 10px; margin-top: 4px;">No active tasks.</div>
+                    `;
+                } else if (currentFilter === 'completed') {
+                    emptyState.innerHTML = `
+                        <div class="empty-state-icon">📝</div>
+                        <div>Nothing completed yet.</div>
+                        <div style="font-size: 10px; margin-top: 4px;">Get to work!</div>
+                    `;
+                }
+            } else {
+                emptyState.style.display = 'none';
+                todoList.innerHTML = filtered.map(todo => `
+                    <li class="todo-item ${todo.completed ? 'completed' : ''} ${todo.id === selectedTodoId ? 'selected' : ''}"
+                        data-id="${todo.id}"
+                        onclick="selectTodo(${todo.id})"
+                        ondblclick="editTodo(${todo.id})"
+                        draggable="true"
+                        ondragstart="handleDragStart(event, ${todo.id})"
+                        ondragover="handleDragOver(event, ${todo.id})"
+                        ondrop="handleDrop(event, ${todo.id})"
+                        ondragend="handleDragEnd()">
+                        <span class="drag-handle">⋮⋮</span>
+                        <div class="mac-checkbox ${todo.completed ? 'checked' : ''}"
+                             onclick="event.stopPropagation(); toggleTodo(${todo.id})"></div>
+                        <span class="todo-text">${escapeHtml(todo.text)}</span>
+                        <div class="delete-btn"
+                             onclick="event.stopPropagation(); showDeleteConfirm(${todo.id}, '${escapeHtml(todo.text).replace(/'/g, "\\'")}')">✕</div>
+                    </li>
+                `).join('');
+            }
+
+            updateCounts();
+        }
+
+        function updateCounts() {
+            const total = todos.length;
+            const completed = todos.filter(t => t.completed).length;
+            const active = total - completed;
+
+            document.getElementById('itemCount').textContent =
+                `${active} item${active !== 1 ? 's' : ''} remaining`;
+            document.getElementById('completedCount').textContent =
+                `${completed} completed`;
+        }
+
+        // ============================================
+        // KEYBOARD NAVIGATION
+        // ============================================
+        function handleKeyboard(e) {
+            const isMeta = e.metaKey || e.ctrlKey;
+
+            // Don't interfere with input fields
+            if (e.target.tagName === 'INPUT' || e.target.contentEditable === 'true') {
+                if (e.key === 'Escape') {
+                    e.target.blur();
+                }
+                return;
+            }
+
+            // Cmd+N - New task
+            if (isMeta && e.key === 'n') {
+                e.preventDefault();
+                focusNewTask();
+                return;
+            }
+
+            // Cmd+Z - Undo
+            if (isMeta && !e.shiftKey && e.key === 'z') {
+                e.preventDefault();
+                undo();
+                return;
+            }
+
+            // Cmd+Shift+Z - Redo
+            if (isMeta && e.shiftKey && e.key === 'z') {
+                e.preventDefault();
+                redo();
+                return;
+            }
+
+            // Cmd+F - Find
+            if (isMeta && e.key === 'f') {
+                e.preventDefault();
+                toggleSearch();
+                return;
+            }
+
+            // Cmd+A - Select all (first item)
+            if (isMeta && e.key === 'a') {
+                e.preventDefault();
+                selectAll();
+                return;
+            }
+
+            // Cmd+1/2/3 - Filter views
+            if (isMeta && e.key === '1') {
+                e.preventDefault();
+                setFilter('all');
+                return;
+            }
+            if (isMeta && e.key === '2') {
+                e.preventDefault();
+                setFilter('active');
+                return;
+            }
+            if (isMeta && e.key === '3') {
+                e.preventDefault();
+                setFilter('completed');
+                return;
+            }
+
+            // Cmd+/ - Shortcuts
+            if (isMeta && e.key === '/') {
+                e.preventDefault();
+                toggleShortcuts();
+                return;
+            }
+
+            // Escape - Close dialogs/windows
+            if (e.key === 'Escape') {
+                hideCloseDialog();
+                hideDeleteDialog();
+                hideAlert();
+                if (document.getElementById('aboutWindow').classList.contains('active')) {
+                    toggleAbout();
+                }
+                if (document.getElementById('shortcutsWindow').classList.contains('active')) {
+                    toggleShortcuts();
+                }
+                return;
+            }
+
+            // Arrow navigation
+            if (selectedTodoId !== null) {
+                const filtered = getFilteredTodos();
+                const currentIndex = filtered.findIndex(t => t.id === selectedTodoId);
+
+                if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (isMeta) {
+                        // Move to top
+                        if (currentIndex > 0) {
+                            selectedTodoId = filtered[0].id;
+                            renderTodos();
+                            playClick();
+                        }
+                    } else if (currentIndex > 0) {
+                        selectedTodoId = filtered[currentIndex - 1].id;
+                        renderTodos();
+                        playClick();
+                    }
+                    return;
+                }
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (isMeta) {
+                        // Move to bottom
+                        if (currentIndex < filtered.length - 1) {
+                            selectedTodoId = filtered[filtered.length - 1].id;
+                            renderTodos();
+                            playClick();
+                        }
+                    } else if (currentIndex < filtered.length - 1) {
+                        selectedTodoId = filtered[currentIndex + 1].id;
+                        renderTodos();
+                        playClick();
+                    }
+                    return;
+                }
+
+                // Space - Toggle selected
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    toggleSelected();
+                    return;
+                }
+
+                // Enter - Edit selected
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    editTodo(selectedTodoId);
+                    return;
+                }
+
+                // Backspace/Delete - Delete selected
+                if (e.key === 'Backspace' || e.key === 'Delete') {
+                    e.preventDefault();
+                    deleteSelected();
+                    return;
+                }
+            }
+        }
+
+        // ============================================
+        // DIALOGS AND WINDOWS
+        // ============================================
+        function toggleAbout() {
+            const aboutWindow = document.getElementById('aboutWindow');
+            aboutWindow.classList.toggle('active');
+            if (aboutWindow.classList.contains('active')) {
+                bringToFront('aboutWindow');
+            }
+            playClick();
+        }
+
+        function toggleShortcuts() {
+            const shortcutsWindow = document.getElementById('shortcutsWindow');
+            shortcutsWindow.classList.toggle('active');
+            if (shortcutsWindow.classList.contains('active')) {
+                bringToFront('shortcutsWindow');
+            }
+            playClick();
+        }
+
+        function showCloseDialog() {
+            if (todos.length > 0) {
+                document.getElementById('closeDialog').classList.add('active');
+                playAlert();
+            } else {
+                showAlert('No tasks to clear.', 'ℹ️');
+            }
+        }
+
+        function hideCloseDialog() {
+            document.getElementById('closeDialog').classList.remove('active');
+            playClick();
+        }
+
+        function showAlert(message, icon = 'ℹ️') {
+            document.getElementById('alertText').textContent = message;
+            document.getElementById('alertIcon').textContent = icon;
+            document.getElementById('alertDialog').classList.add('active');
+            playAlert();
+        }
+
+        function hideAlert() {
+            document.getElementById('alertDialog').classList.remove('active');
+            playClick();
+        }
+
+        function clearAllTodos() {
+            saveState('clear all');
+            todos = [];
+            saveTodos();
+            renderTodos();
+            hideCloseDialog();
+            playTrash();
+        }
+
+        function focusNewTask() {
+            document.getElementById('todoInput').focus();
+            playClick();
+        }
+
+        // ============================================
+        // IMPORT/EXPORT
+        // ============================================
+        function exportTodos() {
+            if (todos.length === 0) {
+                showAlert('No tasks to export.', 'ℹ️');
+                return;
+            }
+
+            const data = JSON.stringify(todos, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `todo-list-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+
+            URL.revokeObjectURL(url);
+            showAlert(`Exported ${todos.length} task${todos.length > 1 ? 's' : ''}.`, '📁');
+        }
+
+        function importTodos() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const imported = JSON.parse(event.target.result);
+                        if (!Array.isArray(imported)) throw new Error('Invalid format');
+
+                        saveState('import tasks');
+                        todos = [...imported, ...todos];
+                        saveTodos();
+                        renderTodos();
+                        showAlert(`Imported ${imported.length} task${imported.length > 1 ? 's' : ''}.`, '📁');
+                    } catch (err) {
+                        showAlert('Could not read file. Invalid format.', '⚠️');
+                    }
+                };
+                reader.readAsText(file);
+            };
+
+            input.click();
+        }
+
+        // ============================================
+        // UTILITIES
+        // ============================================
+        function saveTodos() {
+            localStorage.setItem('macTodos', JSON.stringify(todos));
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
